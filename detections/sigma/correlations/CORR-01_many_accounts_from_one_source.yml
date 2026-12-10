@@ -1,0 +1,23 @@
+title: Many Distinct Accounts Failing From One Source
+id: 1f8c4b27-9d3e-4a5b-8e6c-3a2d7f9b1c11
+status: experimental
+description: |
+  One source IP fails logins for many different usernames within 10 minutes: credential stuffing
+  or spraying. In the GSIS attack ~1,300 hosts made ~15 attempts each, so keep the threshold low
+  and combine with KQL-01, which looks across all sources.
+author: Stelios Partsinevelos
+date: 2026-12-10
+correlation:
+  type: value_count
+  rules:
+    - web_login_failure
+  group-by:
+    - c-ip
+  timespan: 10m
+  condition:
+    field: cs-username
+    gte: 10
+tags:
+  - attack.credential-access
+  - attack.t1110.004
+level: medium

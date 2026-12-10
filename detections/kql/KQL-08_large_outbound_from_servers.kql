@@ -1,0 +1,22 @@
+// Title:  Large outbound transfer from server segments
+// Why:    What was copied is still being established. Firewall logs answer it: which internal
+//         servers sent unusual volumes to the internet, and where.
+// Tables: CommonSecurityLog (firewall)
+// ATT&CK: T1041, T1048
+let Lookback = 14d;
+let ServerSubnets = dynamic(["10.10.0.0/16", "10.20.0.0/16"]);   // set to your server ranges
+let MinMB = 500;
+let Baseline = CommonSecurityLog
+    | where TimeGenerated between (ago(Lookback) .. ago(1d))
+    | where ipv4_is_in_any_range(SourceIP, ServerSubnets) and not(ipv4_is_private(DestinationIP))
+    | summarize DailyMB = sum(SentBytes) / 1048576.0 by SourceIP, bin(TimeGenerated, 1d)
+    | summarize BaselineMB = percentile(DailyMB, 95) by SourceIP;
+CommonSecurityLog
+| where TimeGenerated > ago(1d)
+| where ipv4_is_in_any_range(SourceIP, ServerSubnets) and not(ipv4_is_private(DestinationIP))
+| summarize SentMB = sum(SentBytes) / 1048576.0, Destinations = make_set(DestinationIP, 20),
+            Ports = make_set(DestinationPort, 10) by SourceIP
+| join kind=leftouter Baseline on SourceIP
+| extend Ratio = round(SentMB / max_of(BaselineMB, 1.0), 1)
+| where SentMB >= MinMB and Ratio >= 5
+| order by SentMB desc

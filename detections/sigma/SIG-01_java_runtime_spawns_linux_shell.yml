@@ -1,0 +1,40 @@
+title: Java Runtime Spawns Linux Shell
+id: 6f2d1a90-4c3e-4b8a-9e51-1a7c0d4e2b01
+status: experimental
+description: |
+  Detects a shell started directly by a Java runtime on Linux. Java application servers
+  (WebLogic, Tomcat, JBoss, Keycloak, Oracle Access Manager) rarely need to shell out. In the
+  December 2026 attack on Greek GSIS infrastructure, officials named Java vulnerabilities as the
+  weak point; Java4Shell (CVE-2026-114938) gives pre-authentication RCE in Java services.
+references:
+  - https://tovima.com/society/cyberattack-on-greek-public-sector-extent-of-damage-unknown
+  - https://www.stingrai.io/blog/java4shell-java-rce-oracle-november-2026
+author: Stelios Partsinevelos
+date: 2026-12-10
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.execution
+  - attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: '/java'
+  selection_shell:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/ksh'
+  filter_build_tools:
+    ParentCommandLine|contains:
+      - 'jenkins.war'
+      - 'org.gradle'
+      - 'surefire'
+  condition: selection_parent and selection_shell and not filter_build_tools
+falsepositives:
+  - Applications that legitimately run shell scripts (backup hooks, report generators). Baseline per host.
+level: high

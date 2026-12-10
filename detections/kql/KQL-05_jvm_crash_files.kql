@@ -1,0 +1,18 @@
+// Title:  JVM crash files on servers (hs_err_pid*.log)
+// Why:    Java4Shell is a heap overflow. Failed or unstable exploit attempts crash the JVM, which
+//         writes hs_err_pid<PID>.log. A cluster of crashes on login-facing services after
+//         17 Nov 2026 deserves a look. A crash alone is not proof: JVMs crashed before this CVE too.
+// Tables: DeviceFileEvents
+// ATT&CK: T1190
+let Lookback = 30d;
+DeviceFileEvents
+| where Timestamp > ago(Lookback)
+| where ActionType == "FileCreated"
+| where FileName startswith "hs_err_pid" and FileName endswith ".log"
+| summarize Crashes = count(), Files = make_set(FolderPath, 10),
+            FirstSeen = min(Timestamp), LastSeen = max(Timestamp) by DeviceName
+| extend CrashesPerDay = round(todouble(Crashes) / max_of(1, datetime_diff("day", LastSeen, FirstSeen)), 1)
+| order by Crashes desc
+// Next step: open the hs_err file. Look for crashes in Base64 / intrinsic stubs
+// ("StubRoutines", "base64") and correlate the time with WAF logs for malformed Base64
+// in Authorization, SAML or cookie values.

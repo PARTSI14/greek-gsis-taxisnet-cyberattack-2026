@@ -1,0 +1,18 @@
+// Title:  Machine-speed command bursts on servers (AI-agent tempo)
+// Why:    Sources say AI agents were used, and officials said AI increased the speed of the attack.
+//         Agents run many distinct commands in seconds under one parent. Admins rarely do.
+// Tables: DeviceProcessEvents
+// ATT&CK: T1059, T1082, T1083
+let Lookback = 1d;
+let Window = 2m;
+let MinDistinct = 15;
+DeviceProcessEvents
+| where Timestamp > ago(Lookback)
+| where InitiatingProcessFileName in~ ("sh", "bash", "dash", "cmd.exe", "powershell.exe", "pwsh", "python", "python3")
+| summarize Distinct = dcount(FileName), Commands = make_set(ProcessCommandLine, 30),
+            Parents = make_set(InitiatingProcessParentFileName, 5)
+            by DeviceName, InitiatingProcessAccountName, InitiatingProcessId, Bin = bin(Timestamp, Window)
+| where Distinct >= MinDistinct
+// Highest priority when the chain started under a Java service (see KQL-04)
+| extend UnderJava = set_has_element(Parents, "java") or set_has_element(Parents, "java.exe")
+| order by UnderJava desc, Distinct desc

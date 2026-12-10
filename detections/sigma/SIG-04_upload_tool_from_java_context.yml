@@ -1,0 +1,48 @@
+title: Upload Tool Started From Java Service Context
+id: 3e7b2d58-1c9f-4a6e-b4d2-8f1a6c9e5d04
+status: experimental
+description: |
+  Detects rclone, scp, or curl/wget in upload mode started by a Java runtime or under a Java
+  service account. Application servers do not normally push files to external hosts.
+references:
+  - https://en.protothema.gr/2026/12/05/hackers-may-still-be-inside-greek-government-systems-after-stealing-tax-login-details/
+author: Stelios Partsinevelos
+date: 2026-12-10
+tags:
+  - attack.exfiltration
+  - attack.t1048
+  - attack.t1567
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_rclone_scp:
+    Image|endswith:
+      - '/rclone'
+      - '/scp'
+      - '/sftp'
+  selection_curl_upload:
+    Image|endswith:
+      - '/curl'
+      - '/wget'
+    CommandLine|contains:
+      - ' -T '
+      - ' --upload-file'
+      - ' -F '
+      - ' --form'
+      - ' --data-binary @'
+      - ' --post-file'
+  selection_context_parent:
+    ParentImage|endswith: '/java'
+  selection_context_user:
+    User:
+      - 'oracle'
+      - 'weblogic'
+      - 'tomcat'
+      - 'jboss'
+      - 'wildfly'
+      - 'keycloak'
+  condition: (selection_rclone_scp or selection_curl_upload) and (selection_context_parent or selection_context_user)
+falsepositives:
+  - Integrations that push files to partners over SFTP. Allowlist known destinations.
+level: high

@@ -1,0 +1,25 @@
+title: JVM Crash File Created On Server
+id: 0b9e3c47-2f6a-4d1e-8c55-7e2a9b1f3c02
+status: experimental
+description: |
+  Detects creation of a HotSpot fatal error log (hs_err_pid*.log). Java4Shell (CVE-2026-114938) is a
+  heap overflow in the AVX-512 Base64 decoder; failed exploit attempts can crash the JVM. Use as a
+  hunting lead and correlate with web logs for malformed Base64 in credentials, SAML or cookies.
+references:
+  - https://www.stingrai.io/blog/java4shell-java-rce-oracle-november-2026
+author: Stelios Partsinevelos
+date: 2026-12-10
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: '/hs_err_pid'
+    TargetFilename|endswith: '.log'
+  condition: selection
+falsepositives:
+  - Ordinary JVM crashes (out of memory, native library bugs). Look for clusters and timing.
+level: medium

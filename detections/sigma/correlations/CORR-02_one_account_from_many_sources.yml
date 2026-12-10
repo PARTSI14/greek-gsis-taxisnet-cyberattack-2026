@@ -1,0 +1,24 @@
+title: One Account Failing From Many Sources
+id: 5b3e7d91-2c4f-4b8a-9d1e-6f2a8c3b4d12
+status: experimental
+description: |
+  One username fails from many different source IPs within an hour: a distributed attack on a
+  single account, typically through rotating VPN or proxy exits.
+author: Stelios Partsinevelos
+date: 2026-12-10
+correlation:
+  type: value_count
+  rules:
+    - web_login_failure
+  group-by:
+    - cs-username
+  timespan: 1h
+  condition:
+    field: c-ip
+    gte: 5
+tags:
+  - attack.credential-access
+  - attack.t1110.004
+  - attack.command-and-control
+  - attack.t1090.003
+level: medium

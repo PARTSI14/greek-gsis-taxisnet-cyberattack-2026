@@ -1,0 +1,21 @@
+// Title:  Java service spawns a shell or recon tool
+// Why:    Officials pointed to Java vulnerabilities. Whatever the exact bug (Java4Shell is suspected),
+//         successful RCE in a Java app server shows up as java -> sh/bash/cmd -> recon.
+// Tables: DeviceProcessEvents
+// ATT&CK: T1190, T1059.004, T1059.003, T1082
+let Lookback = 7d;
+let Shells = dynamic(["sh", "bash", "dash", "zsh", "ksh", "cmd.exe", "powershell.exe", "pwsh.exe", "pwsh"]);
+let Recon = dynamic(["id", "whoami", "uname", "hostname", "ifconfig", "ip", "netstat", "ss", "ps",
+                     "cat", "curl", "wget", "nc", "ncat", "base64", "python", "python3", "perl",
+                     "ipconfig.exe", "net.exe", "nltest.exe", "certutil.exe", "systeminfo.exe"]);
+DeviceProcessEvents
+| where Timestamp > ago(Lookback)
+| where InitiatingProcessFileName in~ ("java", "java.exe", "javaw.exe")
+| where FileName in~ (Shells) or FileName in~ (Recon)
+// Known-good: build agents and schedulers that legitimately shell out. Tune per host group.
+| where not(InitiatingProcessCommandLine has_any ("jenkins.war", "org.gradle", "maven", "surefire"))
+| extend AppHint = extract(@"(weblogic|tomcat|catalina|jboss|wildfly|keycloak|oam|oracle\.[a-z]+|ords)", 1, tolower(InitiatingProcessCommandLine))
+| summarize Commands = make_set(ProcessCommandLine, 25), Count = count(),
+            FirstSeen = min(Timestamp), LastSeen = max(Timestamp)
+            by DeviceName, AppHint, InitiatingProcessAccountName
+| order by Count desc

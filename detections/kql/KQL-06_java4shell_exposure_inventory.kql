@@ -1,0 +1,23 @@
+// Title:  Java4Shell exposure inventory: JVMs running without the workaround
+// Why:    Exposure, not detection. Lists running JVMs whose command line lacks the Red Hat workaround
+//         (-XX:-UseBASE64Intrinsics) or the Atlassian one (-XX:UseAVX=2 or lower). Combine with
+//         the vulnerability-management feed for CVE-2026-114938 to find what still needs patching.
+//         Note: flags passed through JAVA_TOOL_OPTIONS / JDK_JAVA_OPTIONS do not appear on the
+//         command line. Use scripts/java4shell_exposure_check.sh on the host to confirm.
+// Tables: DeviceProcessEvents, DeviceTvmSoftwareVulnerabilities
+let Lookback = 3d;
+let Vulnerable = DeviceTvmSoftwareVulnerabilities
+    | where CveId == "CVE-2026-114938"
+    | distinct DeviceId, SoftwareName, SoftwareVersion;
+DeviceProcessEvents
+| where Timestamp > ago(Lookback)
+| where FileName in~ ("java", "java.exe", "javaw.exe")
+| extend HasWorkaround = ProcessCommandLine has "-XX:-UseBASE64Intrinsics"
+                        or ProcessCommandLine matches regex @"-XX:UseAVX=[0-2](\s|$)"
+| summarize arg_max(Timestamp, ProcessCommandLine, HasWorkaround, AccountName) by DeviceId, DeviceName, FolderPath
+| join kind=leftouter Vulnerable on DeviceId
+| extend Status = case(isnotempty(SoftwareVersion) and not(HasWorkaround), "EXPOSED: vulnerable build, no workaround",
+                       isnotempty(SoftwareVersion) and HasWorkaround, "mitigated: workaround flag present",
+                       "not flagged by TVM")
+| project DeviceName, FolderPath, AccountName, SoftwareName, SoftwareVersion, Status, ProcessCommandLine
+| order by Status asc

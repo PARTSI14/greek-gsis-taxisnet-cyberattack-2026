@@ -1,0 +1,30 @@
+title: Successful Login On Citizen Web Portal
+id: 7d2e9b14-3a8c-4e6f-b1d5-9c4a2f7e8b06
+name: web_login_success
+status: experimental
+description: |
+  Base rule. Matches a POST to a login path that redirects after authentication. Pair with
+  KQL-02 to find successes from sources that failed against many accounts.
+references:
+  - https://topontiki.gr/2026/12/10/kivernoepithesi-sti-ng-pliroforiakon-sistimaton-20-000-apopires-isvolis-se-10-lepta-giati-prepi-na-allachtoun-i-kodiki-taxisnet-eos-ton-martio
+author: Stelios Partsinevelos
+date: 2026-12-10
+tags:
+  - attack.initial-access
+  - attack.t1078
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: 'POST'
+    cs-uri-stem|contains:
+      - '/login'
+      - '/auth_cred_submit'
+      - '/oauth2/authorize'
+    sc-status:
+      - 302
+      - 303
+  condition: selection
+falsepositives:
+  - Every legitimate login. Informational base rule.
+level: informational

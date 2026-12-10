@@ -1,0 +1,170 @@
+{
+  "name": "GSIS / Taxisnet cyberattack (Greece, Dec 2026)",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques reported or inferred for the December 2026 attack on Greek GSIS infrastructure. Score 2 = detection in this repo, 1 = hunting checklist only. Many techniques are inferred from public reporting.",
+  "filters": {
+    "platforms": [
+      "Linux",
+      "Windows",
+      "Network"
+    ]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "showName": true,
+    "showID": true
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1595.002",
+      "tactic": "reconnaissance",
+      "score": 1,
+      "comment": "Hunting phase 0/1 (WAF edge scanning)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1586",
+      "tactic": "resource-development",
+      "score": 1,
+      "comment": "Phishing harvest of Taxisnet credentials",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1190",
+      "tactic": "initial-access",
+      "score": 2,
+      "comment": "KQL-04, KQL-05, KQL-06, SIG-01, SIG-02, exposure script",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1078",
+      "tactic": "initial-access",
+      "score": 2,
+      "comment": "KQL-02, KQL-03, SIG-06",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1566.002",
+      "tactic": "initial-access",
+      "score": 2,
+      "comment": "KQL-10",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.004",
+      "tactic": "execution",
+      "score": 2,
+      "comment": "KQL-04, KQL-09, SIG-01",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059",
+      "tactic": "execution",
+      "score": 2,
+      "comment": "KQL-09",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.004",
+      "tactic": "credential-access",
+      "score": 2,
+      "comment": "KQL-01, KQL-02, CORR-01, CORR-02, stuffing_detector.py",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1110.003",
+      "tactic": "credential-access",
+      "score": 2,
+      "comment": "KQL-01, CORR-01",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1082",
+      "tactic": "discovery",
+      "score": 2,
+      "comment": "KQL-04, KQL-09",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1046",
+      "tactic": "discovery",
+      "score": 1,
+      "comment": "Hunting phase 2 (east-west scanning)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1005",
+      "tactic": "collection",
+      "score": 2,
+      "comment": "KQL-07",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1560.001",
+      "tactic": "collection",
+      "score": 2,
+      "comment": "KQL-07, SIG-03",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1213",
+      "tactic": "collection",
+      "score": 1,
+      "comment": "Hunting phase 3 (credential stores)",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1090.003",
+      "tactic": "command-and-control",
+      "score": 2,
+      "comment": "KQL-03, CORR-02",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1041",
+      "tactic": "exfiltration",
+      "score": 2,
+      "comment": "KQL-08",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1048",
+      "tactic": "exfiltration",
+      "score": 2,
+      "comment": "KQL-08, SIG-04",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1567",
+      "tactic": "exfiltration",
+      "score": 2,
+      "comment": "SIG-04",
+      "enabled": true
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffe766",
+      "#8ec843"
+    ],
+    "minValue": 0,
+    "maxValue": 2
+  },
+  "legendItems": [
+    {
+      "label": "Detection rule",
+      "color": "#8ec843"
+    },
+    {
+      "label": "Hunting checklist",
+      "color": "#ffe766"
+    }
+  ]
+}

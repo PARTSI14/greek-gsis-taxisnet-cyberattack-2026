@@ -1,0 +1,17 @@
+// Title:  One account, many countries or ASNs in a short window (VPN hopping)
+// Why:    The attackers used VPNs with European exit IPs. A real taxpayer rarely logs in from
+//         three countries in an hour; a tool rotating exits does.
+// Tables: WebLogin
+// ATT&CK: T1078, T1090.003
+let Lookback = 1d;
+let Window = 1h;
+let MinCountries = 3;
+let MinAsns = 4;
+WebLogin
+| where TimeGenerated > ago(Lookback)
+| summarize Attempts = count(), Successes = countif(Result == "success"),
+            Countries = make_set(Country, 10), Asns = make_set(Asn, 10), Ips = make_set(SrcIp, 20)
+            by UserName, Window = bin(TimeGenerated, Window)
+| where array_length(Countries) >= MinCountries or array_length(Asns) >= MinAsns
+| extend Priority = iff(Successes > 0, "HIGH: at least one success", "medium")
+| order by Successes desc, array_length(Countries) desc

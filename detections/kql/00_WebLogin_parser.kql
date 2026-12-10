@@ -1,0 +1,22 @@
+// Title:  WebLogin parser (save as a Sentinel function named WebLogin)
+// Why:    KQL-01..03 need one normalised view of login attempts against the citizen login page.
+//         Every WAF / reverse proxy logs differently, so map your source here once.
+// Output schema:
+//   TimeGenerated:datetime, SrcIp:string, UserName:string, Result:string ("success" | "failure"),
+//   Country:string, Asn:string, UserAgent:string, Url:string
+//
+// Example below: a WAF sending CEF into CommonSecurityLog, with the username in a custom string
+// field and the login result inferred from HTTP status / redirect target. Adjust to your product.
+let LoginPaths = dynamic(["/login", "/oauth2/authorize", "/oam/server/auth_cred_submit", "/saml2/sso"]);
+CommonSecurityLog
+| where RequestURL has_any (LoginPaths) and RequestMethod == "POST"
+| extend Status = toint(extract(@"status=(\d{3})", 1, AdditionalExtensions))
+| extend UserName = tolower(coalesce(DeviceCustomString1, extract(@"user(?:name)?=([^;&\s]+)", 1, AdditionalExtensions)))
+| extend Result = case(Status in (302, 303) and RequestURL !has "error", "success",
+                       Status in (200, 401, 403) or RequestURL has "error", "failure",
+                       "unknown")
+| extend Geo = geo_info_from_ip_address(SourceIP)
+| project TimeGenerated, SrcIp = SourceIP, UserName, Result,
+          Country = tostring(Geo.country), Asn = tostring(DeviceCustomString2),
+          UserAgent = RequestClientApplication, Url = RequestURL
+| where Result != "unknown" and isnotempty(UserName)

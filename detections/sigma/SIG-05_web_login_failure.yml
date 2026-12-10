@@ -1,0 +1,31 @@
+title: Failed Login On Citizen Web Portal
+id: c4d81f3a-6e2b-4f9d-9a7c-2b5e1d8f6a05
+name: web_login_failure
+status: experimental
+description: |
+  Base rule for the credential-attack correlations. Matches a POST to a login path that returns a
+  failure status. Adjust the paths and status codes to your login front end.
+references:
+  - https://topontiki.gr/2026/12/10/kivernoepithesi-sti-ng-pliroforiakon-sistimaton-20-000-apopires-isvolis-se-10-lepta-giati-prepi-na-allachtoun-i-kodiki-taxisnet-eos-ton-martio
+author: Stelios Partsinevelos
+date: 2026-12-10
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: 'POST'
+    cs-uri-stem|contains:
+      - '/login'
+      - '/auth_cred_submit'
+      - '/oauth2/authorize'
+    sc-status:
+      - 200
+      - 401
+      - 403
+  condition: selection
+falsepositives:
+  - Users mistyping passwords. On its own this rule is noise; use it through the correlations.
+level: informational

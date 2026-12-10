@@ -1,0 +1,21 @@
+// Title:  Phishing that rides the incident: Taxisnet / ΑΑΔΕ lures from non-government domains
+// Why:    From 7 Dec, SMS and e-mail impersonating ΑΑΔΕ asked people to "change Taxisnet passwords"
+//         via a link. ΑΑΔΕ never sends links. Employees are citizens too, and a harvested Taxisnet
+//         password is often reused at work.
+// Tables: EmailEvents, EmailUrlInfo, UrlClickEvents
+// ATT&CK: T1566.002
+let Lookback = 14d;
+let Lure = dynamic(["taxisnet", "taxis", "aade", "ααδε", "myaade", "κωδικ", "αλλαγή κωδικού", "gsis", "gov-gr", "govgr"]);
+let Suspicious = EmailUrlInfo
+    | where Timestamp > ago(Lookback)
+    | extend Host = tolower(tostring(parse_url(Url).Host))
+    | where Url has_any (Lure)
+    // Official domains end in gov.gr, aade.gr or gsis.gr. Look-alikes such as aade-gr.com or gov.gr.example.net do not.
+    | where not(Host in ("gov.gr", "aade.gr", "gsis.gr") or Host endswith ".gov.gr" or Host endswith ".aade.gr" or Host endswith ".gsis.gr")
+    | project NetworkMessageId, Url, Host;
+EmailEvents
+| where Timestamp > ago(Lookback)
+| join kind=inner Suspicious on NetworkMessageId
+| join kind=leftouter (UrlClickEvents | where Timestamp > ago(Lookback) | project NetworkMessageId, Url, ClickedBy = AccountUpn, ClickTime = Timestamp, IsClickedThrough) on NetworkMessageId, Url
+| project Timestamp, RecipientEmailAddress, SenderFromAddress, Subject, Url, Host, DeliveryAction, ClickedBy, ClickTime, IsClickedThrough
+| order by isnotempty(ClickedBy) desc, Timestamp desc

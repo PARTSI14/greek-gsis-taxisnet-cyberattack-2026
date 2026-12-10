@@ -1,0 +1,6 @@
+type,value,role,description,source
+cve,CVE-2026-114938,suspected_vulnerability,"Java4Shell: OpenJDK AVX-512 Base64 decoder heap overflow, pre-auth RCE; patched 17 Nov 2026. Officials named Java vulnerabilities but did not confirm this CVE",Oracle CPU Nov 2026; To Vima
+domain,aade.gr,allowlist,"Official ΑΑΔΕ site. ΑΑΔΕ states it never sends links in its correspondence",ΑΑΔΕ press release 2026-12-07
+domain,myaade.gov.gr,allowlist,"Official myAADE portal; the only place to change a Taxisnet password",ΑΑΔΕ press release 2026-12-07
+domain,gov.gr,allowlist,"Official government portal (and its subdomains)",-
+domain,gsis.gr,allowlist,"Official GSIS domain (and its subdomains)",-

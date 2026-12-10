@@ -1,0 +1,21 @@
+// Title:  Stuffing success: an account logs in from a source that failed on many other accounts
+// Why:    In a stuffing run, each success is an account takeover. The source that "got lucky" has
+//         usually failed against dozens of other usernames in the same hour.
+// Tables: WebLogin
+// ATT&CK: T1110.004, T1078
+let Lookback = 1d;
+let MinFailedAccounts = 10;
+let Noisy = WebLogin
+    | where TimeGenerated > ago(Lookback)
+    | where Result == "failure"
+    | summarize FailedAccounts = dcount(UserName), FirstFail = min(TimeGenerated), LastFail = max(TimeGenerated) by SrcIp
+    | where FailedAccounts >= MinFailedAccounts;
+WebLogin
+| where TimeGenerated > ago(Lookback)
+| where Result == "success"
+| join kind=inner Noisy on SrcIp
+| where TimeGenerated between ((FirstFail - 1h) .. (LastFail + 1h))
+| project TimeGenerated, UserName, SrcIp, Country, Asn, UserAgent, FailedAccounts, FirstFail, LastFail
+| order by FailedAccounts desc, TimeGenerated asc
+// Response: reset the account's password, kill sessions, review changes made after login
+// (IBAN, contact details, authorisations to accountants).
